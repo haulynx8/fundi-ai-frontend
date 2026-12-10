@@ -43,6 +43,8 @@ const copy = {
     diagnosing: "Analysing your symptoms…",
     resultTitle: "Diagnosis results",
     noResult: "Your diagnosis will appear here after you submit a problem.",
+    legacyFallbackTitle: "Legacy diagnosis used",
+    legacyFallbackNotice: "Gemini AI was not used for this diagnosis. These results came from the legacy rule-based engine.",
     confidence: "Confidence",
     risk: "Risk level",
     fix: "Suggested steps",
@@ -109,6 +111,8 @@ const copy = {
     diagnosing: "Inachambua maelezo yako…",
     resultTitle: "Matokeo ya utambuzi",
     noResult: "Matokeo yataonekana hapa baada ya kutuma tatizo.",
+    legacyFallbackTitle: "Mfumo wa zamani wa utambuzi umetumika",
+    legacyFallbackNotice: "Gemini AI haikutumika kwa utambuzi huu. Matokeo haya yametolewa na mfumo wa zamani wa kanuni.",
     confidence: "Uhakika",
     risk: "Kiwango cha hatari",
     fix: "Hatua zinazopendekezwa",
@@ -299,6 +303,7 @@ export default function App() {
   const [symptoms, setSymptoms] = useState("");
   const [page, setPage] = useState("home");
   const [diagnoses, setDiagnoses] = useState([]);
+  const [usedLegacyDiagnostics, setUsedLegacyDiagnostics] = useState(false);
   const [shops, setShops] = useState([]);
   const [history, setHistory] = useState(readHistory);
   const [bookings, setBookings] = useState(readBookings);
@@ -410,6 +415,7 @@ export default function App() {
   async function diagnose(event) {
     event?.preventDefault();
     setError("");
+    setUsedLegacyDiagnostics(false);
 
     if (!device || !symptoms.trim()) {
       setError(t.required);
@@ -432,6 +438,8 @@ export default function App() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       const data = await response.json();
+      const usedLegacyEngine = data.ai_assisted !== true;
+      setUsedLegacyDiagnostics(usedLegacyEngine);
       const parsed = normalizeDiagnosis(data);
 
       if (!parsed.length) throw new Error("The API returned no diagnosis results.");
@@ -447,7 +455,8 @@ export default function App() {
           device,
           symptom: symptoms.trim(),
           results: parsed,
-          suggested_shops: data.suggested_shops || []
+          suggested_shops: data.suggested_shops || [],
+          ai_assisted: data.ai_assisted === true
         },
         ...prev
       ].slice(0, MAX_HISTORY));
@@ -803,6 +812,7 @@ export default function App() {
     setDevice(item.device);
     setSymptoms(item.symptom);
     setDiagnoses(item.results || []);
+    setUsedLegacyDiagnostics(item.ai_assisted !== true);
     setSuggestedShops(normalizeShops(item.suggested_shops || []));
     setPage("result");
   }
@@ -946,6 +956,12 @@ export default function App() {
         <main className={`page-content page-${page}`} key={page}>
           {error && <div className="alert" role="alert">{error}</div>}
           {authError && <div className="alert" role="alert">{authError}</div>}
+          {usedLegacyDiagnostics && page !== "result" && (
+            <div className="alert legacy-fallback-notice" role="status" aria-live="polite">
+              <strong>{t.legacyFallbackTitle}</strong>
+              <p>{t.legacyFallbackNotice}</p>
+            </div>
+          )}
 
           {page === "home" && (
               <section className="hero panel">
@@ -1047,6 +1063,13 @@ export default function App() {
                     {t.print}
                   </button>
                 </div>
+
+                {usedLegacyDiagnostics && (
+                  <div className="alert legacy-fallback-notice" role="status" aria-live="polite">
+                    <strong>{t.legacyFallbackTitle}</strong>
+                    <p>{t.legacyFallbackNotice}</p>
+                  </div>
+                )}
 
                 {renderDiagnosisCards(diagnoses)}
 

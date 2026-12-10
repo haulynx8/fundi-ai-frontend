@@ -662,6 +662,16 @@ select:focus {
   line-height: 1.6;
 }
 
+.legacy-fallback-notice {
+  border-color: #e8cf85;
+  background: #fff8df;
+  color: #604b13;
+}
+
+.legacy-fallback-notice p {
+  margin: 4px 0 0;
+}
+
 .booking-feedback {
   margin: 15px 0;
 }
